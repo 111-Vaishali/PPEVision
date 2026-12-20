@@ -42,8 +42,10 @@ app.add_middleware(
     allow_origins=[
         "http://localhost:5173",
         "http://127.0.0.1:5173",
+        "https://ppevision.vercel.app",
         "https://ppevision-teal.vercel.app",
     ],
+    allow_origin_regex=r"https://ppevision.*\.vercel\.app",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
