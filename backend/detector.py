@@ -1,12 +1,20 @@
-
-from ultralytics import YOLO
-import os
-import cv2
 import gc
+import os
+
+import cv2
+import torch
+from ultralytics import YOLO
+
+# Fewer CPU threads means less temporary memory on small servers.
+torch.set_num_threads(1)
 
 MODEL_PATH = os.path.join(os.path.dirname(__file__), "models", "best.pt")
 
+# 640 matches training. Set IMGSZ=416 in Render's environment to fit 512 MB.
+IMGSZ = int(os.getenv("IMGSZ", "640"))
+
 model = YOLO(MODEL_PATH)
+model.fuse()  # merges layers: slightly faster and lighter
 
 VIOLATION_CLASSES = {
     "no_helmet",
@@ -15,6 +23,7 @@ VIOLATION_CLASSES = {
     "no_boots",
     "none",
 }
+
 
 def detect_image(image_path):
     print("AI ANALYSIS STARTED", flush=True)
@@ -26,24 +35,22 @@ def detect_image(image_path):
     if image is None:
         raise ValueError(f"Could not read image: {image_path}")
 
-    # Keep uploaded images small to reduce inference memory.
-    max_size = 640
+    # Downscale large uploads before inference to save memory.
     height, width = image.shape[:2]
-
-    if max(height, width) > max_size:
-        scale = max_size / max(height, width)
+    if max(height, width) > IMGSZ:
+        scale = IMGSZ / max(height, width)
         image = cv2.resize(
             image,
-            (int(width * scale), int(height * scale)),
+            (max(1, int(width * scale)), max(1, int(height * scale))),
         )
 
     print("Running YOLO inference", flush=True)
 
     try:
-        with __import__("torch").inference_mode():
+        with torch.inference_mode():
             results = model.predict(
                 source=image,
-                imgsz=416,
+                imgsz=IMGSZ,
                 conf=0.25,
                 device="cpu",
                 verbose=False,
@@ -80,4 +87,5 @@ def detect_image(image_path):
             }
 
     finally:
+        del image
         gc.collect()
