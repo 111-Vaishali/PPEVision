@@ -1,17 +1,25 @@
 from ultralytics import YOLO
 
-# Load pretrained YOLO11 Small model
-model = YOLO("yolo11s.pt")
+if __name__ == "__main__":
+    model = YOLO("yolo11s.pt")
 
-# Train on Construction-PPE
-results = model.train(
-    data="data.yaml",
-    epochs=5,
-    imgsz=640,
-    batch=4,
-    project="runs",
-    name="worker_safety"
-)
+    results = model.train(
+        data="data.yaml",
+        epochs=20,
+        imgsz=640,
+        batch=16,
+        patience=15,
+        cos_lr=True,
+        close_mosaic=10,
+        project="runs",
+        name="ppe_e50"
+    )
 
-print("Training completed!")
-print("Best model: runs/worker_safety/weights/best.pt")
+    best = YOLO("runs/ppe_e50/weights/best.pt")
+    m = best.val(data="data.yaml", split="test")
+
+    print("Training completed!")
+    print(f"Precision: {m.box.mp:.3f}")
+    print(f"Recall:    {m.box.mr:.3f}")
+    print(f"mAP@50:    {m.box.map50:.3f}")
+    print(f"mAP@50-95: {m.box.map:.3f}")

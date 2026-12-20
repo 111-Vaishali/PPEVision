@@ -5,7 +5,7 @@ import cv2
 import torch
 from datetime import timedelta
 
-from detector import model, VIOLATION_CLASSES
+from detector import model, VIOLATION_CLASSES, IMGSZ
 
 
 def process_video(input_path, output_path):
@@ -41,7 +41,7 @@ def process_video(input_path, output_path):
 
             # Resize large frames to reduce CPU and memory usage.
             height, width = frame.shape[:2]
-            max_size = 640
+            max_size = IMGSZ
 
             if max(height, width) > max_size:
                 scale = max_size / max(height, width)
@@ -68,12 +68,12 @@ def process_video(input_path, output_path):
             # Run YOLO inference.
             with torch.inference_mode():
                 results = model.predict(
-                    source=frame,
-                    imgsz=416,
-                    conf=0.25,
-                    device="cpu",
-                    verbose=False,
-                )
+                source=frame,
+                imgsz=IMGSZ,
+                conf=0.25,
+                device="cpu",
+                verbose=False,
+            )
 
             result = results[0]
             frame_classes = set()
